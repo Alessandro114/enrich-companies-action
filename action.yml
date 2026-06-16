@@ -1,0 +1,53 @@
+name: 'Enrich Companies'
+description: 'Enrich a CSV file with company data (revenue, employees, credit score) from 250M+ business records'
+author: 'Alessandro Binda'
+branding:
+  icon: 'database'
+  color: 'blue'
+
+inputs:
+  input:
+    description: 'Path to input CSV file'
+    required: true
+  output:
+    description: 'Path to output CSV file'
+    required: false
+    default: 'enriched.csv'
+  name-column:
+    description: 'Column name containing company names (auto-detected if not specified)'
+    required: false
+  country-column:
+    description: 'Column name containing country codes'
+    required: false
+  country:
+    description: 'Default country filter (ISO 2-letter code)'
+    required: false
+
+outputs:
+  enriched-file:
+    description: 'Path to the enriched CSV file'
+    value: ${{ inputs.output }}
+  total-companies:
+    description: 'Total companies processed'
+  enriched-count:
+    description: 'Companies successfully enriched'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Run enrich-companies
+      shell: bash
+      run: |
+        ARGS="${{ inputs.input }} -o ${{ inputs.output }}"
+        if [ -n "${{ inputs.name-column }}" ]; then
+          ARGS="$ARGS --column \"${{ inputs.name-column }}\""
+        fi
+        if [ -n "${{ inputs.country }}" ]; then
+          ARGS="$ARGS --country ${{ inputs.country }}"
+        fi
+        npx enrich-companies@latest $ARGS
